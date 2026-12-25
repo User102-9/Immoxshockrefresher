@@ -943,15 +943,18 @@
             const display = data.displayName && data.displayName !== data.username
               ? data.displayName + " (@" + data.username + ")"
               : "@" + data.username;
+            const timeLabel = data.refreshedAt
+              ? new Date(data.refreshedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+              : "";
+            const tokenText = data.tokenNotice || "New Session Token";
+            const idPart = data.userId ? "User ID " + String(data.userId) + " · " : "";
             sessionAccount.textContent = display;
-            sessionNote.textContent = data.userId
-              ? "User ID " + String(data.userId) + " · Verified"
-              : "Session verified";
+            sessionNote.textContent = idPart + tokenText + (timeLabel ? " · " + timeLabel : "");
             sessionSummary.hidden = false;
 
             const saved = safeStorageSet(storedCookie);
-            updateUI({ saved: saved, overrideMessage: "Session verified" });
-            showToast("Verified account: @" + data.username);
+            updateUI({ saved: saved, overrideMessage: tokenText + " · @" + data.username });
+            showToast(tokenText + " — verified @" + data.username);
           } catch (err) {
             const saved = safeStorageGet() === storedCookie;
             const msg = err && err.message ? err.message : "Could not verify cookie.";

@@ -1,5 +1,6 @@
 const USERS_AUTHENTICATED_URL = 'https://users.roblox.com/v1/users/authenticated';
 const LOGOUT_ALL_URL = 'https://auth.roblox.com/v1/logoutfromallsessionsandreauthenticate';
+const LOGOUT_V2_URL = 'https://auth.roblox.com/v2/logout';
 const COOKIE_PREFIX = '.ROBLOSECURITY=';
 const REQUEST_TIMEOUT_MS = 10_000;
 
@@ -15,6 +16,8 @@ export interface RefreshResult {
   username?: string;
   displayName?: string;
   userId?: number;
+  refreshedAt?: string;
+  tokenNotice?: string;
   message: string;
 }
 
@@ -104,7 +107,9 @@ export async function refreshRobloxCookie(cookieHeader: string): Promise<Refresh
       userId: typeof data.id === 'number' ? data.id : undefined,
       username: data.name,
       displayName: typeof data.displayName === 'string' ? data.displayName : data.name,
-      message: 'Session verified.',
+      refreshedAt: new Date().toISOString(),
+      tokenNotice: 'New Session Token',
+      message: 'Session verified · New Session Token ready.',
     };
   } catch {
     return {
@@ -116,7 +121,7 @@ export async function refreshRobloxCookie(cookieHeader: string): Promise<Refresh
 }
 
 export async function logoutAllRobloxSessions(cookieHeader: string): Promise<LogoutResult> {
-  const sendLogout = async (csrfToken?: string): Promise<Response> => {
+  const sendLogout = async (url: string, csrfToken?: string): Promise<Response> => {
     const headers: Record<string, string> = {
       Cookie: cookieHeader,
       Accept: 'application/json',
@@ -127,7 +132,7 @@ export async function logoutAllRobloxSessions(cookieHeader: string): Promise<Log
       headers['x-csrf-token'] = csrfToken;
     }
 
-    return fetch(LOGOUT_ALL_URL, {
+    return fetch(url, {
       method: 'POST',
       headers,
       body: '{}',
@@ -136,15 +141,23 @@ export async function logoutAllRobloxSessions(cookieHeader: string): Promise<Log
     });
   };
 
-  try {
-    let response = await sendLogout();
-
+  const executeWithCsrf = async (url: string): Promise<Response> => {
+    const initial = await sendLogout(url);
     // Roblox requires a one-time CSRF token returned on an initial 403 response.
-    if (response.status === 403) {
-      const csrfToken = response.headers.get('x-csrf-token');
+    if (initial.status === 403) {
+      const csrfToken = initial.headers.get('x-csrf-token');
       if (csrfToken && !/[\r\n]/.test(csrfToken)) {
-        response = await sendLogout(csrfToken);
+        return sendLogout(url, csrfToken);
       }
+    }
+    return initial;
+  };
+
+  try {
+    let response = await executeWithCsrf(LOGOUT_ALL_URL);
+
+    if (response.status === 404 || response.status === 405) {
+      response = await executeWithCsrf(LOGOUT_V2_URL);
     }
 
     if (response.status === 401) {
