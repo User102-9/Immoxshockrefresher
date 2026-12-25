@@ -1,0 +1,6 @@
+{
+  "name": "Roblox Cookie Manager",
+  "description": "A local, single-file dark-mode utility for validating, copying, simulating refreshes, and clearing .ROBLOSECURITY cookie entries.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

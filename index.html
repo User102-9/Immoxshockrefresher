@@ -1,0 +1,1108 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ImmoXshock — Roblox Cookie Manager</title>
+    <meta
+      name="description"
+      content="ImmoXshock — a black-and-white Roblox session manager backed by serverless API routes for verifying sessions and revoking active logins."
+    />
+    <meta property="og:title" content="ImmoXshock — Roblox Cookie Manager" />
+    <meta
+      property="og:description"
+      content="ImmoXshock — a black-and-white Roblox session manager backed by serverless API routes for verifying sessions and revoking active logins."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg-canvas: #000000;
+        --bg-surface: rgba(10, 10, 10, 0.62);
+        --bg-input: rgba(0, 0, 0, 0.62);
+        --bg-button-secondary: rgba(20, 20, 20, 0.76);
+        --bg-button-secondary-hover: rgba(255, 255, 255, 0.14);
+        --border-subtle: rgba(255, 255, 255, 0.16);
+        --border-strong: rgba(255, 255, 255, 0.34);
+        --text-primary: #ffffff;
+        --text-secondary: #d4d4d4;
+        --text-muted: #a3a3a3;
+        --accent-ring: rgba(255, 255, 255, 0.45);
+        --toast-bg: rgba(14, 14, 14, 0.92);
+        --toast-border: rgba(255, 255, 255, 0.28);
+        --radius-panel: 18px;
+        --radius-control: 12px;
+        --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        min-height: 100%;
+      }
+
+      body {
+        font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background-color: var(--bg-canvas);
+        color: var(--text-primary);
+        line-height: 1.5;
+        letter-spacing: 0.01em;
+        -webkit-font-smoothing: antialiased;
+        text-rendering: optimizeLegibility;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 100vh;
+        min-height: 100dvh;
+        padding: 32px 16px 40px;
+        position: relative;
+        overflow-x: hidden;
+      }
+
+      .bg-media {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center;
+        z-index: -2;
+        pointer-events: none;
+        user-select: none;
+        filter: grayscale(100%) contrast(1.06);
+      }
+
+      .bg-media.is-hidden {
+        display: none;
+      }
+
+      .bg-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: -1;
+        pointer-events: none;
+        background:
+          radial-gradient(
+            circle at 50% 25%,
+            rgba(0, 0, 0, 0.32) 0%,
+            rgba(0, 0, 0, 0.62) 72%,
+            rgba(0, 0, 0, 0.82) 100%
+          );
+      }
+
+      .trail-canvas {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 10;
+        pointer-events: none;
+      }
+
+      .app-shell {
+        width: 100%;
+        max-width: 740px;
+        position: relative;
+        z-index: 3;
+      }
+
+      .brand-bar {
+        text-align: center;
+        margin-bottom: 24px;
+      }
+
+      .brand-title {
+        margin: 0;
+        font-size: clamp(2.15rem, 4.8vw, 3.25rem);
+        font-weight: 800;
+        letter-spacing: -0.025em;
+        line-height: 1.1;
+        color: #ffffff;
+        text-wrap: balance;
+        text-shadow:
+          0 0 22px rgba(255, 255, 255, 0.55),
+          0 4px 24px rgba(0, 0, 0, 0.85);
+      }
+
+      .panel {
+        background-color: var(--bg-surface);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid var(--border-subtle);
+        border-radius: var(--radius-panel);
+        padding: 28px;
+        box-shadow:
+          0 28px 68px rgba(0, 0, 0, 0.72),
+          inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      }
+
+      .panel-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding-bottom: 18px;
+        border-bottom: 1px solid var(--border-subtle);
+      }
+
+      .title-group {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        min-width: 0;
+      }
+
+      .panel-title {
+        margin: 0;
+        font-size: clamp(1.125rem, 2vw, 1.375rem);
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        color: var(--text-primary);
+        line-height: 1.2;
+      }
+
+      .panel-subtitle {
+        margin: 0;
+        font-size: 0.875rem;
+        color: var(--text-muted);
+      }
+
+      .copy-button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: 40px;
+        padding: 8px 16px;
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-control);
+        background-color: rgba(255, 255, 255, 0.06);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        color: var(--text-primary);
+        font-family: inherit;
+        font-size: 0.8125rem;
+        font-weight: 600;
+        white-space: nowrap;
+        flex-shrink: 0;
+        cursor: pointer;
+        transition: background-color 160ms var(--ease-out),
+          border-color 160ms var(--ease-out),
+          color 160ms var(--ease-out),
+          transform 160ms var(--ease-out);
+      }
+
+      .copy-button:hover:not(:disabled) {
+        background-color: #ffffff;
+        border-color: #ffffff;
+        color: #000000;
+      }
+
+      .copy-button:active:not(:disabled) {
+        transform: scale(0.98);
+      }
+
+      .copy-button:disabled {
+        opacity: 0.38;
+        cursor: not-allowed;
+      }
+
+      .copy-button:focus-visible,
+      .action-button:focus-visible,
+      .cookie-input:focus-visible {
+        outline: none;
+        box-shadow: 0 0 0 3px var(--accent-ring);
+      }
+
+      .editor-section {
+        margin-top: 22px;
+      }
+
+      .field-label {
+        display: block;
+        margin-bottom: 10px;
+        font-size: 0.875rem;
+        font-weight: 500;
+        color: var(--text-secondary);
+      }
+
+      .cookie-input {
+        width: 100%;
+        min-height: 210px;
+        padding: 16px 18px;
+        border: 1px solid var(--border-subtle);
+        border-radius: var(--radius-control);
+        background-color: var(--bg-input);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        color: var(--text-primary);
+        font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 0.875rem;
+        line-height: 1.65;
+        resize: vertical;
+        word-break: break-all;
+        transition: border-color 160ms var(--ease-out),
+          box-shadow 160ms var(--ease-out);
+      }
+
+      .cookie-input::placeholder {
+        color: var(--text-muted);
+      }
+
+      .cookie-input:hover {
+        border-color: var(--border-strong);
+      }
+
+      .cookie-input:focus {
+        border-color: #ffffff;
+      }
+
+      .meta-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px 18px;
+        margin-top: 12px;
+        font-size: 0.8125rem;
+        color: var(--text-muted);
+      }
+
+      .status-line {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        font-weight: 500;
+        color: var(--text-muted);
+        transition: color 160ms var(--ease-out);
+      }
+
+      .status-line.is-valid {
+        color: #ffffff;
+      }
+
+      .status-line.is-invalid,
+      .status-line.is-error {
+        color: #e5e5e5;
+      }
+
+      .meta-details {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .meta-sep {
+        color: rgba(255, 255, 255, 0.34);
+      }
+
+      .session-summary {
+        margin-top: 18px;
+        padding-top: 16px;
+        border-top: 1px solid var(--border-subtle);
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 8px 20px;
+        font-size: 0.875rem;
+      }
+
+      .session-summary[hidden] {
+        display: none;
+      }
+
+      .session-account {
+        color: #ffffff;
+        font-weight: 700;
+      }
+
+      .session-note {
+        color: var(--text-secondary);
+        font-family: "JetBrains Mono", ui-monospace, monospace;
+        font-size: 0.8125rem;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .actions-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+        margin-top: 24px;
+      }
+
+      .action-button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        min-height: 52px;
+        padding: 12px 20px;
+        border-radius: var(--radius-control);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        font-family: inherit;
+        font-size: 0.8125rem;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        white-space: nowrap;
+        cursor: pointer;
+        transition: background-color 160ms var(--ease-out),
+          border-color 160ms var(--ease-out),
+          color 160ms var(--ease-out),
+          transform 160ms var(--ease-out),
+          box-shadow 160ms var(--ease-out);
+      }
+
+      .action-button:active:not(:disabled) {
+        transform: translateY(1px) scale(0.99);
+      }
+
+      .action-button:disabled {
+        opacity: 0.65;
+        cursor: wait;
+      }
+
+      .btn-refresh {
+        background-color: #ffffff;
+        border: 1px solid #ffffff;
+        color: #000000;
+        box-shadow: 0 8px 24px rgba(255, 255, 255, 0.14);
+      }
+
+      .btn-refresh:hover:not(:disabled) {
+        background-color: #e5e5e5;
+        border-color: #e5e5e5;
+        box-shadow: 0 10px 28px rgba(255, 255, 255, 0.24);
+      }
+
+      .btn-logout {
+        background-color: var(--bg-button-secondary);
+        border: 1px solid var(--border-strong);
+        color: #ffffff;
+      }
+
+      .btn-logout:hover:not(:disabled) {
+        background-color: var(--bg-button-secondary-hover);
+        border-color: #ffffff;
+      }
+
+      .icon {
+        width: 17px;
+        height: 17px;
+        flex-shrink: 0;
+      }
+
+      .icon-sm {
+        width: 15px;
+        height: 15px;
+        flex-shrink: 0;
+      }
+
+      @keyframes spin {
+        from {
+          transform: rotate(0deg);
+        }
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      .is-spinning {
+        animation: spin 650ms linear infinite;
+      }
+
+      .panel-footer {
+        margin-top: 22px;
+        padding-top: 16px;
+        border-top: 1px solid var(--border-subtle);
+        font-size: 0.8125rem;
+        color: var(--text-muted);
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px 16px;
+      }
+
+      .toast {
+        position: fixed;
+        left: 50%;
+        bottom: 24px;
+        transform: translate(-50%, 16px);
+        opacity: 0;
+        pointer-events: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        max-width: calc(100vw - 32px);
+        padding: 12px 18px;
+        border-radius: var(--radius-control);
+        background-color: var(--toast-bg);
+        border: 1px solid var(--toast-border);
+        color: #ffffff;
+        font-size: 0.875rem;
+        font-weight: 500;
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        box-shadow: 0 14px 36px rgba(0, 0, 0, 0.72);
+        transition: transform 200ms var(--ease-out),
+          opacity 200ms var(--ease-out);
+        z-index: 50;
+      }
+
+      .toast.is-visible {
+        opacity: 1;
+        transform: translate(-50%, 0);
+      }
+
+      .toast-icon {
+        width: 16px;
+        height: 16px;
+        color: #ffffff;
+        flex-shrink: 0;
+      }
+
+      @media (max-width: 560px) {
+        body {
+          padding: 24px 12px 32px;
+          align-items: flex-start;
+        }
+
+        .brand-bar {
+          margin-bottom: 18px;
+        }
+
+        .panel {
+          padding: 20px 18px;
+          border-radius: 14px;
+        }
+
+        .panel-header {
+          flex-direction: column;
+          align-items: flex-start;
+          gap: 12px;
+        }
+
+        .copy-button {
+          min-height: 44px;
+        }
+
+        .cookie-input {
+          min-height: 185px;
+          padding: 14px;
+        }
+
+        .actions-grid {
+          grid-template-columns: 1fr;
+        }
+
+        .action-button {
+          min-height: 48px;
+          width: 100%;
+        }
+
+        .meta-row,
+        .session-summary,
+        .panel-footer {
+          flex-direction: column;
+          align-items: flex-start;
+          gap: 6px;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <img
+      id="bg-gif"
+      class="bg-media"
+      src="https://cdn.discordapp.com/attachments/1585017559172776016/1585019354435551394/immoxshockgif.gif?ex=6b2f6f8e&is=6b2e1e0e&hm=85324e372431c98567311b554369c656ed9b35e5be53f3485e2b5e96ad91e928&"
+      alt=""
+      aria-hidden="true"
+      referrerpolicy="no-referrer"
+    />
+    <div class="bg-overlay" aria-hidden="true"></div>
+    <canvas id="trail-canvas" class="trail-canvas" aria-hidden="true"></canvas>
+
+    <main class="app-shell">
+      <div class="brand-bar">
+        <h1 class="brand-title">ImmoXshock</h1>
+      </div>
+
+      <section class="panel" aria-labelledby="panel-heading">
+        <header class="panel-header">
+          <div class="title-group">
+            <h2 id="panel-heading" class="panel-title">ROBLOX COOKIE</h2>
+            <p class="panel-subtitle">Verify account details and revoke active sessions via backend API</p>
+          </div>
+
+          <button type="button" id="copy-btn" class="copy-button" disabled>
+            <svg
+              class="icon-sm"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+            <span id="copy-btn-label">Copy</span>
+          </button>
+        </header>
+
+        <div class="editor-section">
+          <label for="cookie-input" class="field-label">Cookie value</label>
+          <textarea
+            id="cookie-input"
+            class="cookie-input"
+            placeholder="Paste .ROBLOSECURITY cookie here..."
+            spellcheck="false"
+            autocomplete="off"
+            autocapitalize="off"
+          ></textarea>
+
+          <div class="meta-row" aria-live="polite">
+            <div id="status-line" class="status-line">
+              <span id="status-icon-slot" aria-hidden="true"></span>
+              <span id="status-text">Waiting for input</span>
+            </div>
+
+            <div class="meta-details">
+              <span id="char-count">0 chars</span>
+              <span class="meta-sep" aria-hidden="true">·</span>
+              <span id="storage-state">Not saved</span>
+            </div>
+          </div>
+
+          <div id="session-summary" class="session-summary" hidden>
+            <span id="session-account" class="session-account"></span>
+            <span id="session-note" class="session-note"></span>
+          </div>
+        </div>
+
+        <div class="actions-grid">
+          <button type="button" id="refresh-btn" class="action-button btn-refresh">
+            <svg
+              id="refresh-icon"
+              class="icon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path>
+              <path d="M21 3v5h-5"></path>
+              <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path>
+              <path d="M8 16H3v5"></path>
+            </svg>
+            <span id="refresh-label">REFRESH COOKIE</span>
+          </button>
+
+          <button type="button" id="logout-btn" class="action-button btn-logout">
+            <svg
+              class="icon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+              <polyline points="16 17 21 12 16 7"></polyline>
+              <line x1="21" y1="12" x2="9" y2="12"></line>
+            </svg>
+            <span id="logout-label">LOGOUT ALL SESSIONS</span>
+          </button>
+        </div>
+
+        <footer class="panel-footer">
+          <span>Saved locally in your browser</span>
+          <span>Cookies are never stored on the server</span>
+        </footer>
+      </section>
+    </main>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true">
+      <span id="toast-icon-slot" class="toast-icon" aria-hidden="true"></span>
+      <span id="toast-message"></span>
+    </div>
+
+    <script>
+      (function () {
+        "use strict";
+
+        const STORAGE_KEY = "immoxshock_roblox_cookie";
+        const COOKIE_PREFIX = ".ROBLOSECURITY=";
+
+        const bgGif = document.getElementById("bg-gif");
+        const cookieInput = document.getElementById("cookie-input");
+        const copyBtn = document.getElementById("copy-btn");
+        const copyBtnLabel = document.getElementById("copy-btn-label");
+        const refreshBtn = document.getElementById("refresh-btn");
+        const refreshIcon = document.getElementById("refresh-icon");
+        const refreshLabel = document.getElementById("refresh-label");
+        const logoutBtn = document.getElementById("logout-btn");
+        const logoutLabel = document.getElementById("logout-label");
+        const statusLine = document.getElementById("status-line");
+        const statusIconSlot = document.getElementById("status-icon-slot");
+        const statusText = document.getElementById("status-text");
+        const charCount = document.getElementById("char-count");
+        const storageState = document.getElementById("storage-state");
+        const sessionSummary = document.getElementById("session-summary");
+        const sessionAccount = document.getElementById("session-account");
+        const sessionNote = document.getElementById("session-note");
+        const toast = document.getElementById("toast");
+        const toastIconSlot = document.getElementById("toast-icon-slot");
+        const toastMessage = document.getElementById("toast-message");
+
+        let toastTimer = null;
+        let copyResetTimer = null;
+        let tempStatusTimer = null;
+
+        bgGif.addEventListener("error", function () {
+          bgGif.classList.add("is-hidden");
+        });
+
+        function createSvgIcon(paths, sizeClass) {
+          const ns = "http://www.w3.org/2000/svg";
+          const svg = document.createElementNS(ns, "svg");
+          svg.setAttribute("viewBox", "0 0 24 24");
+          svg.setAttribute("fill", "none");
+          svg.setAttribute("stroke", "currentColor");
+          svg.setAttribute("stroke-width", "2.2");
+          svg.setAttribute("stroke-linecap", "round");
+          svg.setAttribute("stroke-linejoin", "round");
+          svg.setAttribute("class", sizeClass || "icon-sm");
+          svg.setAttribute("aria-hidden", "true");
+          paths.forEach(function (d) {
+            const path = document.createElementNS(ns, "path");
+            path.setAttribute("d", d);
+            svg.appendChild(path);
+          });
+          return svg;
+        }
+
+        function setIcon(slot, kind) {
+          while (slot.firstChild) {
+            slot.removeChild(slot.firstChild);
+          }
+          if (kind === "valid") {
+            slot.appendChild(createSvgIcon(["M20 6 9 17l-5-5"]));
+          } else if (kind === "warn") {
+            slot.appendChild(
+              createSvgIcon([
+                "M12 9v4",
+                "M12 17h.01",
+                "M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"
+              ])
+            );
+          } else if (kind === "error") {
+            slot.appendChild(createSvgIcon(["M18 6 6 18", "m6 6 12 12"]));
+          }
+        }
+
+        function isValidCookieFormat(rawValue) {
+          const trimmed = rawValue.trim();
+          return trimmed.startsWith(COOKIE_PREFIX) && trimmed.length > COOKIE_PREFIX.length;
+        }
+
+        function showToast(message, variant) {
+          clearTimeout(toastTimer);
+          toastMessage.textContent = message;
+          setIcon(toastIconSlot, variant === "warn" ? "warn" : variant === "error" ? "error" : "valid");
+          toast.classList.add("is-visible");
+          toastTimer = setTimeout(function () {
+            toast.classList.remove("is-visible");
+          }, 3200);
+        }
+
+        function safeStorageGet() {
+          try {
+            return window.localStorage.getItem(STORAGE_KEY) || "";
+          } catch (_err) {
+            return "";
+          }
+        }
+
+        function safeStorageSet(value) {
+          try {
+            if (isValidCookieFormat(value)) {
+              window.localStorage.setItem(STORAGE_KEY, value.trim());
+              return true;
+            }
+            window.localStorage.removeItem(STORAGE_KEY);
+            return false;
+          } catch (_err) {
+            return false;
+          }
+        }
+
+        function clearSessionSummary() {
+          sessionSummary.hidden = true;
+          sessionAccount.textContent = "";
+          sessionNote.textContent = "";
+        }
+
+        function updateUI(options) {
+          const value = cookieInput.value;
+          const trimmed = value.trim();
+          const hasText = trimmed.length > 0;
+          const overrideMessage = options && options.overrideMessage;
+          const overrideState = options && options.overrideState;
+
+          copyBtn.disabled = !hasText;
+          charCount.textContent = value.length.toLocaleString() + (value.length === 1 ? " char" : " chars");
+
+          statusLine.classList.remove("is-valid", "is-invalid", "is-error");
+
+          if (overrideState === "error") {
+            statusLine.classList.add("is-error");
+            setIcon(statusIconSlot, "error");
+            statusText.textContent = overrideMessage || "Request failed";
+            storageState.textContent = options && options.saved ? "Saved locally" : "Not saved";
+            return;
+          }
+
+          if (!hasText) {
+            setIcon(statusIconSlot, "none");
+            statusText.textContent = overrideMessage || "Waiting for input";
+            storageState.textContent = "Not saved";
+            return;
+          }
+
+          if (isValidCookieFormat(value)) {
+            statusLine.classList.add("is-valid");
+            setIcon(statusIconSlot, "valid");
+            statusText.textContent = overrideMessage || "Valid .ROBLOSECURITY cookie";
+          } else {
+            statusLine.classList.add("is-invalid");
+            setIcon(statusIconSlot, "warn");
+            statusText.textContent = overrideMessage || "Expected prefix: .ROBLOSECURITY=";
+          }
+
+          storageState.textContent = options && options.saved ? "Saved locally" : "Not saved";
+        }
+
+        function fallbackCopy(text) {
+          const helper = document.createElement("textarea");
+          helper.value = text;
+          helper.setAttribute("readonly", "");
+          helper.style.position = "fixed";
+          helper.style.left = "-9999px";
+          document.body.appendChild(helper);
+          helper.select();
+          let copied = false;
+          try {
+            copied = document.execCommand("copy");
+          } catch (_err) {
+            copied = false;
+          }
+          document.body.removeChild(helper);
+          return copied;
+        }
+
+        async function copyCurrentCookie() {
+          const value = cookieInput.value;
+          if (!value.trim()) {
+            return;
+          }
+
+          let success = false;
+          if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+            try {
+              await navigator.clipboard.writeText(value);
+              success = true;
+            } catch (_err) {
+              success = fallbackCopy(value);
+            }
+          } else {
+            success = fallbackCopy(value);
+          }
+
+          if (success) {
+            clearTimeout(copyResetTimer);
+            clearTimeout(tempStatusTimer);
+            const saved = safeStorageGet() === value.trim();
+            copyBtnLabel.textContent = "Copied";
+            updateUI({ saved: saved, overrideMessage: "Copied to clipboard" });
+            showToast("Cookie copied to clipboard.");
+
+            copyResetTimer = setTimeout(function () {
+              copyBtnLabel.textContent = "Copy";
+            }, 1800);
+
+            tempStatusTimer = setTimeout(function () {
+              updateUI({ saved: safeStorageGet() === cookieInput.value.trim() });
+            }, 1800);
+          } else {
+            showToast("Clipboard access unavailable. Copy manually.", "warn");
+          }
+        }
+
+        cookieInput.addEventListener("input", function () {
+          clearTimeout(tempStatusTimer);
+          clearSessionSummary();
+          const saved = safeStorageSet(cookieInput.value);
+          updateUI({ saved: saved });
+        });
+
+        cookieInput.addEventListener("paste", function () {
+          setTimeout(function () {
+            clearTimeout(tempStatusTimer);
+            clearSessionSummary();
+            const value = cookieInput.value;
+            if (isValidCookieFormat(value)) {
+              const saved = safeStorageSet(value);
+              updateUI({ saved: saved, overrideMessage: "Valid cookie saved" });
+              showToast("Valid .ROBLOSECURITY cookie saved.");
+            } else {
+              safeStorageSet("");
+              updateUI({ saved: false });
+              showToast("Cookie must start with .ROBLOSECURITY=", "warn");
+            }
+          }, 0);
+        });
+
+        copyBtn.addEventListener("click", copyCurrentCookie);
+
+        refreshBtn.addEventListener("click", async function () {
+          if (refreshBtn.disabled) {
+            return;
+          }
+
+          const storedCookie = cookieInput.value.trim() || safeStorageGet();
+          if (!isValidCookieFormat(storedCookie)) {
+            clearSessionSummary();
+            updateUI({
+              saved: false,
+              overrideState: "error",
+              overrideMessage: "Paste a valid .ROBLOSECURITY= cookie first"
+            });
+            showToast("Invalid or missing .ROBLOSECURITY cookie.", "error");
+            return;
+          }
+
+          clearTimeout(tempStatusTimer);
+          refreshBtn.disabled = true;
+          logoutBtn.disabled = true;
+          refreshIcon.classList.add("is-spinning");
+          refreshLabel.textContent = "VERIFYING...";
+          clearSessionSummary();
+
+          try {
+            const response = await fetch("/api/refresh", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "X-Requested-With": "ImmoXshock"
+              },
+              body: JSON.stringify({ cookie: storedCookie })
+            });
+
+            const data = await response.json().catch(function () {
+              return {};
+            });
+
+            if (!response.ok || !data.ok) {
+              throw new Error(data.message || "Session check failed.");
+            }
+
+            const display = data.displayName && data.displayName !== data.username
+              ? data.displayName + " (@" + data.username + ")"
+              : "@" + data.username;
+            sessionAccount.textContent = display;
+            sessionNote.textContent = data.userId
+              ? "User ID " + String(data.userId) + " · Verified"
+              : "Session verified";
+            sessionSummary.hidden = false;
+
+            const saved = safeStorageSet(storedCookie);
+            updateUI({ saved: saved, overrideMessage: "Session verified" });
+            showToast("Verified account: @" + data.username);
+          } catch (err) {
+            const saved = safeStorageGet() === storedCookie;
+            const msg = err && err.message ? err.message : "Could not verify cookie.";
+            updateUI({
+              saved: saved,
+              overrideState: "error",
+              overrideMessage: msg
+            });
+            showToast(msg, "error");
+          } finally {
+            refreshIcon.classList.remove("is-spinning");
+            refreshLabel.textContent = "REFRESH COOKIE";
+            refreshBtn.disabled = false;
+            logoutBtn.disabled = false;
+          }
+        });
+
+        logoutBtn.addEventListener("click", async function () {
+          if (logoutBtn.disabled) {
+            return;
+          }
+
+          const storedCookie = cookieInput.value.trim() || safeStorageGet();
+          clearTimeout(tempStatusTimer);
+          clearTimeout(copyResetTimer);
+          logoutBtn.disabled = true;
+          refreshBtn.disabled = true;
+          logoutLabel.textContent = "REVOKING...";
+
+          let toastMsg = "All sessions revoked.";
+          let toastVariant = "valid";
+
+          if (isValidCookieFormat(storedCookie)) {
+            try {
+              const response = await fetch("/api/logout", {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  "X-Requested-With": "ImmoXshock"
+                },
+                body: JSON.stringify({ cookie: storedCookie })
+              });
+              const data = await response.json().catch(function () {
+                return {};
+              });
+              toastMsg = data.message || (response.ok ? "All sessions revoked." : "Local copy cleared.");
+              if (!response.ok) {
+                toastVariant = "warn";
+              }
+            } catch (_err) {
+              toastMsg = "Could not reach backend. Local copy cleared.";
+              toastVariant = "warn";
+            }
+          } else {
+            toastMsg = "Local session cleared.";
+          }
+
+          cookieInput.value = "";
+          safeStorageSet("");
+          clearSessionSummary();
+          copyBtnLabel.textContent = "Copy";
+          updateUI({ saved: false, overrideMessage: toastMsg });
+          showToast(toastMsg, toastVariant);
+
+          logoutLabel.textContent = "LOGOUT ALL SESSIONS";
+          logoutBtn.disabled = false;
+          refreshBtn.disabled = false;
+        });
+
+        const initialCookie = safeStorageGet();
+        if (initialCookie) {
+          cookieInput.value = initialCookie;
+          updateUI({ saved: true });
+        } else {
+          updateUI({ saved: false });
+        }
+
+        const canvas = document.getElementById("trail-canvas");
+        const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (canvas && canvas.getContext && !prefersReducedMotion) {
+          const ctx = canvas.getContext("2d");
+          const particles = [];
+          let rafId = null;
+
+          function resizeCanvas() {
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            canvas.width = Math.floor(window.innerWidth * dpr);
+            canvas.height = Math.floor(window.innerHeight * dpr);
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          }
+
+          function addParticle(x, y) {
+            particles.push({
+              x: x,
+              y: y,
+              vx: (Math.random() - 0.5) * 0.8,
+              vy: (Math.random() - 0.5) * 0.8,
+              radius: 2 + Math.random() * 4,
+              alpha: 0.62
+            });
+            if (particles.length > 60) {
+              particles.shift();
+            }
+            if (!rafId) {
+              rafId = window.requestAnimationFrame(renderTrail);
+            }
+          }
+
+          function renderTrail() {
+            ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+            for (let i = particles.length - 1; i >= 0; i -= 1) {
+              const p = particles[i];
+              p.x += p.vx;
+              p.y += p.vy;
+              p.radius *= 0.96;
+              p.alpha *= 0.91;
+
+              if (p.alpha < 0.02 || p.radius < 0.4) {
+                particles.splice(i, 1);
+                continue;
+              }
+
+              const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.radius * 2);
+              grad.addColorStop(0, "rgba(255, 255, 255, " + p.alpha.toFixed(3) + ")");
+              grad.addColorStop(1, "rgba(255, 255, 255, 0)");
+              ctx.fillStyle = grad;
+              ctx.beginPath();
+              ctx.arc(p.x, p.y, p.radius * 2, 0, Math.PI * 2);
+              ctx.fill();
+            }
+
+            if (particles.length > 0) {
+              rafId = window.requestAnimationFrame(renderTrail);
+            } else {
+              rafId = null;
+            }
+          }
+
+          resizeCanvas();
+          window.addEventListener("resize", resizeCanvas, { passive: true });
+          window.addEventListener(
+            "pointermove",
+            function (event) {
+              if (event.pointerType === "mouse" || event.pointerType === "pen") {
+                addParticle(event.clientX, event.clientY);
+              }
+            },
+            { passive: true }
+          );
+        }
+      })();
+    </script>
+  </body>
+</html>
