@@ -32,22 +32,21 @@ export function parseRobloxCookie(raw: unknown): ParsedCookieResult {
     return { ok: false, error: 'A cookie string is required.' };
   }
 
-  const trimmed = raw.trim();
-  if (!trimmed) {
+  let cleaned = raw.trim().replace(/^['"]|['"]$/g, '').replace(/;+$/, '').trim();
+  if (!cleaned) {
     return { ok: false, error: 'Cookie value cannot be empty.' };
   }
 
-  if (trimmed.length > 8192) {
+  if (cleaned.length > 8192) {
     return { ok: false, error: 'Cookie value exceeds maximum allowed length.' };
   }
 
-  if (!trimmed.startsWith(COOKIE_PREFIX)) {
-    return { ok: false, error: 'Cookie must start with .ROBLOSECURITY=' };
-  }
+  const token = cleaned.startsWith(COOKIE_PREFIX)
+    ? cleaned.slice(COOKIE_PREFIX.length).trim()
+    : cleaned;
 
-  const token = trimmed.slice(COOKIE_PREFIX.length).trim();
   if (!token) {
-    return { ok: false, error: 'Cookie value is missing after .ROBLOSECURITY=' };
+    return { ok: false, error: 'Cookie value is missing.' };
   }
 
   // Reject control characters, newlines, and extra cookie separators to prevent header injection.
